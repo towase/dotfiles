@@ -12,10 +12,39 @@ Artifact では publish 時にサービス側が付ける骨格（doctype・meta
 ## 手順
 
 1. 主題・読者・ページの役割（確認 / レポート）を 1 行で決める。内容の必須要素は AGENTS.md「コミュニケーション」に従う
-2. `template.html` を Read する。先頭の `/* Layout: ... */` コメントと `:root` のトークン（配色・フォント）を主題に合わせて決める。迷ったら既定値のままでよい
-3. 本文を書く。部品は template.html にある class を使う。使わない部品の CSS は残してよい。template の CSS を書き換えたり足したりするときは、下の「崩れを防ぐ書き方」を守る
-4. `/tmp/<topic>.html` に書き出し、`node <この skill の配置先>/scripts/layout-check.mjs /tmp/<topic>.html` でレイアウト検査を通す（下の「検証」）。FAIL が 0 になってから `open <path>` で開く（AGENTS.md の手順）
-5. 開いた後に本文や CSS を直したら、もう一度 4 を実行する
+2. 開いてすぐ見える所に置くものを決める（下の「読む量を減らす構成」）。確認なら答えてほしいことと返事の書き方、レポートなら結論と次のアクション
+3. `template.html` を Read する。先頭の `/* Layout: ... */` コメントと `:root` のトークン（配色・フォント）を主題に合わせて決める。迷ったら既定値のままでよい
+4. 本文を書く。部品は template.html にある class を使う。使わない部品の CSS は残してよい。template の CSS を書き換えたり足したりするときは、下の「崩れを防ぐ書き方」を守る。修正内容を見せるときは、下の「修正内容の見せ方」で差分を作る
+5. `/tmp/<topic>.html` に書き出し、`node <この skill の配置先>/scripts/layout-check.mjs /tmp/<topic>.html` でレイアウト検査を通す（下の「検証」）。FAIL が 0 になってから `open <path>` で開く（AGENTS.md の手順）
+6. 開いた後に本文や CSS を直したら、もう一度 5 を実行する
+
+## 読む量を減らす構成
+
+読み手が判断に使う部分と、確かめたいときだけ読む部分を分ける。全部を開いたまま並べると、読み手は判断に要る数行を長い本文から探すことになる。
+
+- 開いてすぐ見える所に置くのは、題、1〜2 文の説明、返事の書き方（`.reply`）、答えてほしいこと（`.ask`）だけにする。答えてほしいことが無いレポートでは、結論と次のアクションを置く
+- 答えてほしいことは、「OK」や番号で返事ができる形にする。各点に理由と、選ぶと何が起きるか（`.kv` の「残すと」「外すと」など）を添える。その論点だけの差分や引用は、カードの中の `details.more` に入れる
+- 選択肢を比べてもらう確認では、選択肢（`.options`）と推奨案（`.callout`）が答えてほしいことに当たる。畳まずに開いてすぐ見える所へ置き、背景と現状を畳む
+- ユーザーが決めたことの反映と、こちらの判断で足したものを分ける。答えてもらうのは後者だけにし、前者は何の反映で何か所かを書いて畳む
+- 背景・経緯・根拠・引用・差分は `details.fold` に畳み、`summary` に中身と件数を書く。判断に使う図や比較表は畳まずに置いてよい
+
+## 修正内容の見せ方
+
+修正前後を左右に並べない。修正前後の全文から `scripts/prose_diff.py` で差分を作り、`details.fold` の中に置く。左右に並べると読み手が目で照合することになり、手で抜き出した差分は、挙げた箇所で全部かを読み手が確かめられない。
+
+```bash
+D=~/.agents/skills/html-report/scripts
+python3 -B $D/prose_diff.py <修正前の全文> <修正後の全文>             # .chg の断片を標準出力に、件数を標準エラーに出す
+python3 -B $D/prose_diff.py <修正前の全文> <修正後の全文> --list      # 番号・種類・見出し・増減の字数の一覧
+python3 -B $D/prose_diff.py <修正前の全文> <修正後の全文> --only 2,5  # 番号で絞る（答えてほしいことのカードに置く分）
+```
+
+- 変わらない文はそのまま、消す文は `<del>`、足す文は `<ins>` で出る。よく似た文の組だけ、文の中の違いが語の単位で強調される
+- 変更箇所のラベルは、直近の Markdown の見出しになる。空行や末尾の改行だけの違いは数えない
+- 修正前の全文は、書き換える前に取っておく（Issue の本文なら `gh issue view <番号> --json body --jq .body`）
+- 差分の上に凡例（`.legend`）を 1 行置く
+- `-B` は、skill のフォルダに `__pycache__` を作らないために付ける
+- スクリプトを直したら `python3 -B -m unittest discover -s $D -p 'test_prose_diff.py'` を通す
 
 ## 設計規約
 
@@ -65,6 +94,9 @@ Artifact と変える点:
 |------|------|
 | メタ情報（対象・日時・SHA） | `header.head` の `.eyebrow` `.meta`、または `.kv` |
 | 要点・件数 | `.facts`（数字）、`.cards` |
+| 答えてほしいこと・返事の書き方 | `.reply`、`.asks` > `.ask`（見出し行 `.ask-h` に `.num` と `h3`、選ぶと何が起きるかは `.kv`） |
+| 畳む根拠・経緯・差分 | `details.fold` > `summary`（`strong` に中身、`span` に件数）+ `.fold-b`。カードの中は `details.more` |
+| 修正内容（差分） | `.chg`（`scripts/prose_diff.py` の出力をそのまま置く）+ `.legend` |
 | 選択肢 + Pros / Cons + 推奨案 | `.options` > `.option`（推奨は `.recommended`、長いコードを持つ案は `.wide`）、`.callout` |
 | 調査結果・手順 | `.rows`（番号付き。行の中のリストは `ul.d`）、`.flow`、`.timeline` |
 | finding / 指摘カード | `.card` + 見出し行 `.card-h`（ID・チップ・location）+ `pre` |
@@ -87,7 +119,8 @@ node ~/.agents/skills/html-report/scripts/layout-check.mjs /tmp/<topic>.html
 - FAIL の種類: `page-scrolls-sideways`（ページ本体の横スクロール）、`outside-viewport`（画面外に出る要素）、`content-overflows-box`（箱からはみ出す中身）、`text-in-narrow-column`（細い列に押し込まれた文章）、`code-in-narrow-column`（細い列に収まらないコード）、`svg-text-outside-viewbox` / `svg-text-wider-than-box`（SVG の文字のはみ出し）
 - warn の `code-scrolls-sideways` は、行を短くするか `pre.wrap` にするかを決める。幅 640 以下で出るものは放置してよい。info の `font-not-loaded` はオフラインなら無視してよい
 - Playwright は `~/.npm/_npx/*/node_modules/playwright` か `qb_product_main/frontend/node_modules/playwright` から探す。別の場所にあるなら `PLAYWRIGHT_MODULE_DIR` で指定する
-- 検査が動いているかは `node scripts/layout-check.mjs scripts/selftest.html --widths 1000` で確かめる（4 種類の崩れを入れた見本。FAIL が出れば正常）
+- 閉じた `details` の中も測る。畳んだ根拠や差分のために、`details` をすべて開いたファイルを別に作って検査しなくてよい
+- 検査が動いているかは `node scripts/layout-check.mjs scripts/selftest.html --widths 1000` で確かめる（5 種類の崩れを入れた見本。FAIL が出て、「閉じた箱の中」の FAIL を含めば正常）
 
 検査が通ったら `open` で開いて目視する。frontend-verify は使わない（アプリ画面ではない）。
 目視の確認点: 図の文字と線が見える、表の列が読める、フォントが読まれている（フォールバックでも崩れない）。

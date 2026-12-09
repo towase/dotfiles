@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>layout-check 自己診断</title>
 <style>
-/* 検査が拾うべき崩れを 4 つ入れた見本。node layout-check.mjs scripts/selftest.html が幅 1000 で FAIL 4 件以上になれば検査は動いている */
+/* 検査が拾うべき崩れを 5 つ入れた見本。node layout-check.mjs scripts/selftest.html が幅 1000 で FAIL 5 件以上になり、「閉じた箱の中」の FAIL を含めば検査は動いている */
 body { margin: 0; font-family: sans-serif; }
 .page { max-width: 960px; margin: 0 auto; padding: 24px; display: grid; gap: 24px; }
 /* 1. 入れ子の li にも行の grid が効く（子セレクタにしていない） */
@@ -35,6 +35,11 @@ pre { overflow-x: auto; background: #eee; margin: 0; }
     <rect x="10" y="20" width="90" height="50" fill="#fff" stroke="#999"/>
     <text x="55" y="50" text-anchor="middle" font-size="13">RequestContextFilter</text>
   </svg>
+  <!-- 5. 閉じた details の中のはみ出し。畳んだ根拠や差分も測れていることを確かめる -->
+  <details>
+    <summary>畳んだ根拠</summary>
+    <div class="card"><p>閉じた箱の中の connector.setProperty("maxLocaleCountInsideDetails", "-1") もはみ出す。</p></div>
+  </details>
 </div>
 </body>
 </html>

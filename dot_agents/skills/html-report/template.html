@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap">
 <style>
-/* Layout: 1 カラムの報告書（960px）。ヘッダー → 要点 → 本文の節 → 結論 → 根拠 の順に読み下す。図と表だけ横スクロール可 */
+/* Layout: 1 カラムの報告書（960px）。開いてすぐ見える所はヘッダーと「答えてほしいこと」（無ければ結論）だけ。その下は確かめたいときに読む所で、根拠・経緯・差分は details.fold に畳む。図と表だけ横スクロール可 */
 :root {
   --bg: #f4f5f7;
   --paper: #ffffff;
@@ -167,6 +167,35 @@ figcaption { font-size: 13px; color: var(--muted); max-width: 46rem; }
 .callout h3 { color: var(--accent); }
 .callout p { font-size: 14.5px; }
 
+/* 答えてほしいこと（開いてすぐ見える所に置く。各点に理由と、選ぶと何が起きるかを添える） */
+.reply { background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 8px; padding: 12px 16px; display: grid; gap: 4px; }
+.reply p { font-size: 14.5px; overflow-wrap: anywhere; }
+.asks { display: grid; gap: 12px; }
+.ask { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 18px; display: grid; gap: 10px; min-width: 0; }
+.ask-h { display: flex; gap: 10px; align-items: baseline; }
+.ask-h h3 { flex: 1; min-width: 0; }
+.ask p { font-size: 14.5px; max-width: 46rem; overflow-wrap: anywhere; }
+.num { font-family: var(--mono); font-size: 13px; color: var(--accent); font-variant-numeric: tabular-nums; flex: none; }
+
+/* 畳む箱（開かなくても判断できる根拠・経緯・差分を入れる）。summary は list-item のままにして、開閉の印を残す */
+details.fold { background: var(--paper); border: 1px solid var(--rule); border-radius: 10px; min-width: 0; }
+details.fold > summary { cursor: pointer; padding: 12px 16px; }
+details.fold > summary strong { font-family: var(--display); margin-right: 10px; }
+details.fold > summary span { color: var(--muted); font-size: 14px; }
+.fold-b { display: grid; gap: 16px; min-width: 0; padding: 4px 16px 16px; }
+/* カードの中に置く小さい畳み（その論点の差分など） */
+details.more { min-width: 0; }
+details.more > summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+details.more[open] > summary { margin-bottom: 8px; }
+details.more > .fold-b { padding: 0; }
+
+/* 差分（scripts/prose_diff.py の出力）。左右に並べず、変わらない文・消す文・足す文を 1 本で見せる */
+.chg { display: grid; gap: 6px; min-width: 0; }
+.chg-h { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; font-size: 14.5px; }
+ins { background: var(--good-soft); color: var(--good); text-decoration: none; }
+del { background: var(--bad-soft); color: var(--bad); text-decoration: line-through; }
+.legend { color: var(--muted); font-size: 14px; }
+
 /* フォーム部品（人が答えるチェックリストなど。送信先は持たない） */
 input, select, textarea, button { font: inherit; color: inherit; }
 select, textarea, input:not([type="checkbox"]):not([type="radio"]) { background: var(--paper); border: 1px solid var(--rule); border-radius: 6px; padding: 4px 8px; }
@@ -200,6 +229,36 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
     <dt>根拠</dt><dd>Artifact の publish 時 skeleton と artifact-design skill の fundamentals。手元の Artifact 3 件の共通部分</dd>
   </dl>
 </header>
+
+<section aria-labelledby="sec-ask">
+  <div class="sec-h">
+    <h2 id="sec-ask">答えてほしいこと</h2>
+    <p>開いてすぐ見える所には、返事の書き方（<code>.reply</code>）と答えてほしいこと（<code>.ask</code>）だけを置く。各点に理由と、選ぶと何が起きるかを添える。答えてほしいことが無いレポートでは、ここに結論と次のアクションを置く。</p>
+  </div>
+  <div class="reply">
+    <p><strong>返事の書き方</strong>: 「OK」なら、2 点とも残して手順書を書き換えます。外すものがあれば「2 を外して OK」のように番号を添えてください。</p>
+  </div>
+  <div class="asks">
+    <div class="ask">
+      <div class="ask-h"><span class="num">1</span><h3>確認の項目に「検証用の環境に復元できた」を足す</h3></div>
+      <p>「エラーが出ていない」だけだと、バックアップが空でも合格になります。</p>
+      <dl class="kv">
+        <dt>残すと</dt><dd>確認の項目が 1 つ増えます。</dd>
+        <dt>外すと</dt><dd>エラーが出ていないことだけで合格にします。</dd>
+      </dl>
+      <details class="more"><summary>該当する差分を見る</summary><div class="fold-b"><div class="chg"><p class="chg-h"><span class="num">2</span><strong>確認</strong><span class="chip off">書き換え</span></p><pre class="wrap diff"><code><ins>- [ ] 検証用の環境に復元して、件数が元と同じになっている</ins>
+- [ ] エラーが出ていない<ins>（補助の確認）</ins></code></pre></div></div></details>
+    </div>
+    <div class="ask">
+      <div class="ask-h"><span class="num">2</span><h3>権限が付くまで手順 2 へ進まないと書く</h3></div>
+      <p>復元を自分で行うと決めましたが、権限はまだ付いていません。</p>
+      <dl class="kv">
+        <dt>残すと</dt><dd>権限が付くまで作業が止まります。</dd>
+        <dt>外すと</dt><dd>手順 2 までは先に進められます。</dd>
+      </dl>
+    </div>
+  </div>
+</section>
 
 <section aria-labelledby="sec-summary">
   <div class="sec-h">
@@ -348,8 +407,36 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
   </div>
   <div class="callout">
     <h3>推奨: 案 A</h3>
-    <p>結論・推奨案・次のアクションは <code>.callout</code> に 1 つだけ置く。読者が最後に見る所なので、ここだけアクセント色の面を使う。</p>
+    <p>結論・推奨案・次のアクションは <code>.callout</code> に 1 つだけ置き、ここだけアクセント色の面を使う。選択肢を比べてもらう確認では、選択肢と推奨案を畳まずに、開いてすぐ見える所へ置く。</p>
   </div>
+</section>
+
+<section aria-labelledby="sec-fold">
+  <div class="sec-h">
+    <h2 id="sec-fold">畳む箱と差分</h2>
+    <p>開かなくても判断できる根拠・経緯・差分は <code>details.fold</code> に畳み、<code>summary</code> に中身と件数を書く。差分は <code>scripts/prose_diff.py</code> で修正前後の全文から作り、左右に並べない。</p>
+    <p class="legend">変わらない文はそのまま出し、<del>消す文</del>と<ins>足す文</ins>に色を付けています。</p>
+  </div>
+  <details class="fold">
+    <summary><strong>手順書の差分</strong><span>2 か所</span></summary>
+    <div class="fold-b">
+<div class="chg"><p class="chg-h"><span class="num">1</span><strong>復元の手順</strong><span class="chip off">書き換え</span></p><pre class="wrap diff"><code><del>- 復元は管理者に頼みます。自分の権限では復元しません。</del><ins>- 復元は自分で行います。権限が付くまで、手順 2 へ進みません。</ins></code></pre></div>
+<div class="chg"><p class="chg-h"><span class="num">2</span><strong>確認</strong><span class="chip off">書き換え</span></p><pre class="wrap diff"><code><ins>- [ ] 検証用の環境に復元して、件数が元と同じになっている</ins>
+- [ ] エラーが出ていない<ins>（補助の確認）</ins></code></pre></div>
+    </div>
+  </details>
+  <details class="fold">
+    <summary><strong>経緯</strong><span>決まったことの反映、2 項目</span></summary>
+    <div class="fold-b">
+      <div class="tbl"><table>
+        <thead><tr><th>項目</th><th>修正前</th><th>修正後</th></tr></thead>
+        <tbody>
+          <tr><td>復元の担当</td><td>管理者に頼む</td><td>自分で行う</td></tr>
+          <tr><td>確認の基準</td><td>エラーが出ていない</td><td>検証用の環境に復元できた</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </details>
 </section>
 
 <footer class="foot">
