@@ -9,7 +9,7 @@ description: |
   `/tmp/review-multi-agent-*.{md,html}` に Markdown / HTML 2 形式で書き出し、コンソールには要点のみを提示する。
   対象が PR の場合は findings をユーザーに選ばせて inline コメントとして PR に投稿する。
   「review-multi-agent」「観点別レビュー」「カテゴリ別レビュー」「並列レビュー」と言及された際に使用。
-argument-hint: "[<pr-number-or-url> | branch:<name> | diff:<base>..<head>] [category,category,...] [severity:blocker|major|all]"
+argument-hint: "[<pr-number-or-url> | branch:<name> | diff:<base>..<head>] [category,category,...] [severity:blocker|major|all] [proof:run]"
 user-invocable: true
 ---
 
@@ -100,10 +100,11 @@ Phase 6 → Phase 7（投稿完了・失敗問わず）
   - `major` — blocker + major を収集（**省略時のデフォルト**。minor / nit は捨てる）
   - `all` — blocker / major / minor / nit すべて収集（旧挙動。詳細レビューしたいときに使う）
   - 不正値が指定された場合はユーザーに警告し、`major` にフォールバックする
+- **実行での証明**: `proof:run`（任意、省略時は無効）。指定すると、sub-agent は実際のコードを実行して証明できた findings だけを報告する（3-1 の 7）。スタイル・命名・構造の指摘は報告されなくなるので、動作の不具合に絞りたいときに使う
 
 ### 0-2. 作業ブランチの取り扱い
 
-レビュー対象はワークツリーを変更しない。現在のブランチ・作業状態は維持する。
+レビュー対象はワークツリーを変更しない。現在のブランチ・作業状態は維持する。`proof:run` のときも、再現用のテストやスクリプトは sub-agent ごとの worktree に置き、現在のワークツリーには置かない。
 
 ### 遷移
 → **Phase 1**（例外なし）
@@ -207,6 +208,7 @@ slug 指定・`all` 指定のいずれでもカテゴリ一覧から除外する
    - `all` 指定時: 「全 severity（`blocker` / `major` / `minor` / `nit`）の findings を出力する」
 5. **出力フォーマット指示**（後述 3-3）
 6. **プロジェクト規約の参照指示**: リポジトリ直下の `AGENTS.md` / `CLAUDE.md` / `docs/` を必要に応じて参照してよい旨
+7. **実行での証明の指示**（`proof:run` 指定時のみ）: 「各 finding を、実際のコードを実行して証明すること。失敗するテスト、再現スクリプト、誤った挙動を示すコマンド出力のいずれかを使う。実行していない指摘は Findings 表に含めず、Notes に件数だけ記録する。findings 0 件も正しい結果として扱う。証明した finding は、実行したコマンド、その出力、期待される出力を Evidence 節に書く」。このとき各 tool call に `isolation: "worktree"` を付け、レビュー対象の head を detached HEAD で checkout してから実行させる（PR なら `gh pr checkout <番号> --detach`、branch / diff なら `git checkout --detach <head のコミット>`）。同じブランチは複数の worktree で checkout できないので、ブランチ名では checkout させない
 
 `subagent_type` は原則 `general-purpose`。将来特化エージェントを用意した場合はカテゴリごとに差し替え可能。
 
@@ -235,7 +237,11 @@ sub-agent には「観点詳細が未整備のため、一般常識ベースで�
 - 観点ファイル未整備フラグ: {true / false}
 - 適用 severity threshold: {blocker / major / all のいずれか}
 - 閾値未満で除外した件数（参考値、内訳不要）: {N}
+- 実行で証明できず除外した件数（`proof:run` 指定時のみ）: {N}
 - その他補足
+
+### Evidence（`proof:run` 指定時のみ）
+- {path}:{line}: 実行したコマンド / その出力 / 期待される出力
 ```
 
 > **Findings 表の severity 列**: 適用 threshold に応じて含める severity を限定する。
@@ -251,6 +257,12 @@ sub-agent には「観点詳細が未整備のため、一般常識ベースで�
 
 集約結果は `/tmp/` に Markdown と HTML の 2 形式で書き出し、**詳細はファイル（特に HTML をブラウザで開く想定）を正としてユーザーに参照させる**。
 コンソール出力は要点のみに抑える。これによりレビュー量が増えても画面が流れにくくなる。
+
+### 4-0. Evidence の確認（`proof:run` 指定時のみ）
+
+集約の前に、各 finding の Evidence を読む。出力が finding の主張を裏づけていない finding と、Evidence のない finding は落とす。落とした件数は、sub-agent が除外した件数と合わせてレポートのメタ情報表に「実行での証明」の行として書く。残した finding は Markdown / HTML とも修正案の下に Evidence（コマンド・出力・期待される出力）を載せる。PR の inline コメント（5-3）には Evidence を載せない。
+
+Evidence を読み終えたら、sub-agent が使った worktree を `git worktree remove --force <path>` で消す。
 
 ### 4-1. 優先順位順に並べる
 
