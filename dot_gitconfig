@@ -5,3 +5,5 @@
 	defaultBranch = main
 [ghq]
 	root = ~/src
+[rerere]
+	enabled = true
