@@ -44,6 +44,7 @@ macOS の開発環境を再現するための dotfiles リポジトリ。
 | このリポジトリ用の `AGENTS.md` / `CLAUDE.md` を編集 | `AGENTS.md` / `CLAUDE.md` | 直接編集 |
 | skill を編集 | `dot_agents/skills/<name>/` | `chezmoi apply` |
 | 上流から取り込んだ skill（例: `yomiyasu`）を更新 | `dot_agents/skills/<name>/INSTALLATION.md` の手順に従う | `chezmoi apply` |
+| 集めたプロンプトを追加・編集 | `dot_agents/prompts/<slug>.md`（frontmatter に `title` / `source` / `added`、`## プロンプト` の節にプロンプト、`## メモ` の節にメモ） | `chezmoi apply` |
 | CLI を追加・更新・削除 | `aqua.yaml` | `./install.sh` または aqua コマンド |
 | runtime を追加・更新・削除 | `mise.toml` | `./install.sh` または mise コマンド |
 | OS 基盤・例外 CLI を追加・更新・削除 | `Brewfile` | `./install.sh` または brew コマンド |
@@ -52,6 +53,8 @@ macOS の開発環境を再現するための dotfiles リポジトリ。
 `dot_agents/AGENTS.md` はグローバル向け agent 指示の単一ソース。`dot_claude/CLAUDE.md.tmpl` と `dot_codex/AGENTS.md.tmpl` が同ファイルを include し、`~/.claude/CLAUDE.md` と `~/.codex/AGENTS.md` を生成する。
 
 リポジトリルートの `AGENTS.md` / `CLAUDE.md` は、このリポジトリ専用の project 指示として直接編集する。
+
+集めたプロンプトはシェル関数 `promptpick`（`functions/promptpick.sh`）で使う。fzf で 1 件選ぶと、`## プロンプト` の節がクリップボードにコピーされる。節全体を囲むコードフェンスの行はコピーに含めない。`## プロンプト` の見出しがないファイルでは、frontmatter より後ろの全体をコピーする。
 
 ### chezmoi 管理対象がホーム配下で直接編集された場合
 
