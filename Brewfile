@@ -27,3 +27,7 @@ cask "devin-cli"
 cask "drawio"
 # exception: aqua package not found for aria2; xcodes が .xip の分割・再開ダウンロードに使う
 brew "aria2"
+# exception: font — aqua はフォントを扱わない。brew 所有者のホームではなく全ユーザー共通の /Library/Fonts に入れる。Rex のターミナルフォント（JetBrains Mono + BIZ UDゴシック、Nerd Font アイコン入り）
+cask "font-udev-gothic-nf", args: { fontdir: "/Library/Fonts" }
+# exception: font — aqua はフォントを扱わない。brew 所有者のホームではなく全ユーザー共通の /Library/Fonts に入れる
+cask "font-hack-nerd-font", args: { fontdir: "/Library/Fonts" }
